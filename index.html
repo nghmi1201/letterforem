@@ -1,0 +1,812 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Gửi Huyền dấu yêu!</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Alex+Brush&family=Bad+Script&family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Dancing+Script:wght@500;600;700&display=swap" rel="stylesheet">
+  <style>
+    @font-face {
+      font-family: '1FTV Carlytte';
+      src: url('./1FTV-Carlytte.woff2') format('woff2'),
+           url('./1FTV-Carlytte.ttf') format('truetype');
+      font-weight: normal;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --bg-crimson: #6f1a22;
+      --bg-crimson-dark: #4b0f15;
+      --paper-cream: #fcf7e8;
+      --paper-warm: #f3e8cf;
+      --ink-dark: #2c1618;
+      --ink-soft: #6e4749;
+      --ink-wine: #851720;
+      --wax-gold: #c9973b;
+      --wax-gold-dark: #8c6219;
+      --btn-gold: #b88428;
+
+      --font-sample: '1FTV Carlytte', 'Alex Brush', 'Dancing Script', cursive;
+      --font-letter-script: '1FTV Carlytte', 'Bad Script', 'Dancing Script', cursive;
+      --ease-fast: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      min-height: 100vh;
+      font-family: var(--font-letter-script);
+      color: var(--ink-dark);
+      background: radial-gradient(circle at 25% 20%, #8a232d 0%, var(--bg-crimson) 55%, var(--bg-crimson-dark) 100%);
+      overflow-x: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px 16px 84px;
+      position: relative;
+    }
+
+    .screen {
+      display: none;
+      width: 100%;
+      max-width: 1020px;
+      min-height: 78vh;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      position: relative;
+    }
+
+    .screen.active {
+      display: flex;
+      animation: screenIn 0.45s var(--ease-fast) both;
+    }
+
+    .screen.leaving {
+      display: flex;
+      pointer-events: none;
+      animation: screenOut 0.25s var(--ease-fast) forwards;
+    }
+
+    @keyframes screenIn {
+      0% { opacity: 0; transform: translateX(-24px); }
+      100% { opacity: 1; transform: translateX(0); }
+    }
+
+    @keyframes screenOut {
+      0% { opacity: 1; transform: translateX(0); }
+      100% { opacity: 0; transform: translateX(24px); }
+    }
+
+    .back-btn {
+      position: fixed;
+      left: 22px;
+      bottom: 20px;
+      z-index: 60;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--btn-gold);
+      color: #fffdf6;
+      border: 1.5px solid rgba(255, 248, 220, 0.45);
+      border-radius: 999px;
+      padding: 10px 20px;
+      font-family: 'Cormorant Garamond', Georgia, serif;
+      font-size: 1.15rem;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 8px 18px rgba(0, 0, 0, 0.3);
+      transition: transform 0.2s ease, background 0.2s ease, opacity 0.2s ease;
+    }
+
+    .back-btn:hover {
+      transform: translateX(-3px);
+      background: #cf9734;
+    }
+
+    .back-btn.hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .closed-envelope-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 20px;
+      text-align: center;
+      width: 100%;
+      position: relative;
+    }
+
+    .top-prompt {
+      position: relative;
+      z-index: 25;
+      color: #fff3cf;
+      font-family: var(--font-sample);
+      font-size: clamp(2rem, 3.8vw, 2.8rem);
+      font-weight: 600;
+      text-shadow: 0 3px 10px rgba(0, 0, 0, 0.35);
+      transition: transform 0.55s var(--ease-fast);
+    }
+
+    /* Trượt gọn sang bên phải phía trên lá thư, không bị nắp phong bì che */
+    .closed-envelope-wrap.is-opening .top-prompt {
+      transform: translate(175px, 6px);
+    }
+
+    @media (max-width: 640px) {
+      .closed-envelope-wrap.is-opening .top-prompt {
+        transform: translate(65px, -20px) scale(0.9);
+      }
+    }
+
+    .bottom-prompt {
+      color: #f9ecc8;
+      font-size: clamp(1.1rem, 1.9vw, 1.38rem);
+      text-shadow: 0 2px 8px rgba(0, 0, 0, 0.28);
+    }
+
+    .envelope-stage {
+      position: relative;
+      width: min(500px, 88vw);
+      aspect-ratio: 16 / 10.5;
+      perspective: 1100px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.6s var(--ease-fast);
+    }
+
+    .envelope-back {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(155deg, #fbf3de 0%, #ead8b3 100%);
+      border-radius: 6px;
+      box-shadow: 0 18px 36px rgba(0, 0, 0, 0.35);
+      z-index: 1;
+    }
+
+    .sliding-letter-card {
+      position: absolute;
+      width: 86%;
+      height: 84%;
+      background: var(--paper-cream);
+      border-radius: 12px;
+      padding: 18px 20px;
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.22);
+      border: 1px solid rgba(133, 23, 32, 0.2);
+      z-index: 2;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      transform: translateY(8px) scale(0.95);
+      transition: transform 0.65s var(--ease-fast);
+    }
+
+    .sliding-letter-card .preview-title {
+      font-family: var(--font-sample);
+      font-size: 1.75rem;
+      color: var(--ink-wine);
+      margin-bottom: 6px;
+    }
+
+    .sliding-letter-card .preview-lines {
+      font-size: 0.95rem;
+      color: var(--ink-soft);
+      line-height: 1.45;
+    }
+
+    .envelope-front-pocket {
+      position: absolute;
+      inset: 0;
+      z-index: 3;
+      border-radius: 6px;
+      overflow: hidden;
+      pointer-events: none;
+    }
+
+    .envelope-front-pocket::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(135deg, #fffaf0 0%, #f0e0be 50%, transparent 50.5%);
+    }
+
+    .envelope-front-pocket::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(-135deg, #fcf6e6 0%, #ebd8b2 50%, transparent 50.5%);
+    }
+
+    .envelope-flap-3d {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 60%;
+      background: linear-gradient(180deg, #fdf7e9 0%, #ead6af 100%);
+      clip-path: polygon(0 0, 100% 0, 50% 100%);
+      transform-origin: top center;
+      z-index: 4;
+      transition: transform 0.55s var(--ease-fast);
+      pointer-events: none;
+    }
+
+    .wax-seal-btn {
+      position: relative;
+      z-index: 6;
+      width: 88px;
+      height: 88px;
+      border-radius: 50%;
+      border: 2px dashed rgba(255, 248, 224, 0.55);
+      cursor: pointer;
+      background: radial-gradient(circle at 32% 28%, #e0ad48, var(--wax-gold) 62%, var(--wax-gold-dark) 100%);
+      box-shadow: 0 8px 18px rgba(0, 0, 0, 0.35), inset 0 2px 5px rgba(255, 255, 255, 0.35);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #fffdf5;
+      font-family: var(--font-sample);
+      font-size: 1.75rem;
+      font-weight: 600;
+      transition: transform 0.5s var(--ease-fast), opacity 0.3s ease;
+    }
+
+    .wax-seal-btn:hover {
+      transform: scale(1.08);
+    }
+
+    .envelope-stage.is-opening { transform: translateX(-70px); }
+    .envelope-stage.is-opening .wax-seal-btn {
+      opacity: 0;
+      transform: scale(1.3);
+      pointer-events: none;
+    }
+    .envelope-stage.is-opening .envelope-flap-3d { transform: rotateX(180deg); z-index: 1; }
+    .envelope-stage.is-opening .sliding-letter-card {
+      z-index: 5;
+      transform: translateY(-48px) translateX(145px) rotate(3.5deg) scale(1.05);
+    }
+
+    .open-hub {
+      position: relative;
+      width: min(560px, 92vw);
+      padding-top: 90px;
+      padding-bottom: 40px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .envelope-open-base {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 10.5;
+      background: linear-gradient(160deg, #fffcf3 0%, #f2e4c4 100%);
+      border-radius: 6px;
+      box-shadow: 0 20px 42px rgba(0, 0, 0, 0.35);
+      z-index: 2;
+    }
+
+    .envelope-top-flap {
+      position: absolute;
+      top: -115px;
+      left: 0;
+      width: 100%;
+      height: 120px;
+      background: linear-gradient(180deg, #ead7b2 0%, #faf2de 100%);
+      clip-path: polygon(0 100%, 50% 8%, 100% 100%);
+      z-index: 1;
+    }
+
+    .mini-letter-peek {
+      position: absolute;
+      top: -46px;
+      left: 50%;
+      transform: translateX(-48%) rotate(1.5deg);
+      width: 66%;
+      background: #fffdf8;
+      border: 1px solid rgba(133, 23, 32, 0.2);
+      border-radius: 8px;
+      padding: 13px 16px;
+      text-align: center;
+      box-shadow: 0 12px 24px rgba(0, 0, 0, 0.2);
+      z-index: 3;
+      cursor: pointer;
+      transition: transform 0.25s ease;
+    }
+
+    .mini-letter-peek:hover {
+      transform: translateX(-42%) translateY(-8px) rotate(2.5deg);
+    }
+
+    .mini-letter-peek .script-title {
+      font-family: var(--font-sample);
+      font-size: 1.65rem;
+      color: var(--ink-wine);
+      margin-bottom: 3px;
+    }
+
+    .mini-letter-peek p {
+      font-size: 0.94rem;
+      line-height: 1.42;
+      color: var(--ink-soft);
+    }
+
+    .mini-photo-peek {
+      position: absolute;
+      top: -48px;
+      right: 5%;
+      width: 108px;
+      background: #fffdf7;
+      padding: 6px 6px 14px;
+      border-radius: 3px;
+      box-shadow: 0 10px 22px rgba(0, 0, 0, 0.25);
+      transform: rotate(6deg);
+      z-index: 4;
+      cursor: pointer;
+      transition: transform 0.25s ease;
+    }
+
+    .mini-photo-peek:hover {
+      transform: translateY(-6px) rotate(2deg);
+    }
+
+    .mini-photo-peek .img-box {
+      width: 100%;
+      aspect-ratio: 3 / 4;
+      background: #f3e8cf;
+      overflow: hidden;
+    }
+
+    .mini-photo-peek img,
+    .polaroid-card img,
+    .photobooth-single-frame img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .photobooth-single-frame img {
+      height: auto;
+    }
+
+    .center-seal-decor {
+      position: absolute;
+      left: 50%;
+      top: 56%;
+      transform: translate(-50%, -50%);
+      width: 82px;
+      height: 82px;
+      border-radius: 50%;
+      border: 2px dashed rgba(255, 248, 224, 0.55);
+      background: radial-gradient(circle at 30% 30%, #e0ad48, var(--wax-gold) 65%, var(--wax-gold-dark));
+      box-shadow: 0 8px 18px rgba(0, 0, 0, 0.3);
+      z-index: 5;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #fffdf5;
+      font-family: var(--font-sample);
+      font-size: 1.55rem;
+      cursor: pointer;
+      transition: transform 0.25s ease;
+    }
+
+    .center-seal-decor:hover {
+      transform: translate(-50%, -50%) scale(1.06);
+    }
+
+    .callout-btn {
+      position: absolute;
+      z-index: 10;
+      background: #fffcf3;
+      color: var(--ink-wine);
+      border: 1.5px solid rgba(184, 132, 40, 0.55);
+      border-radius: 999px;
+      padding: 8px 16px;
+      font-family: var(--font-letter-script);
+      font-size: 1.02rem;
+      cursor: pointer;
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.22);
+      transition: transform 0.2s ease, background 0.2s ease;
+      white-space: nowrap;
+    }
+
+    .callout-btn:hover { transform: translateX(5px); background: #fff7e0; }
+    .btn-letter { top: 26px; left: -18px; }
+    .btn-photos { top: 26px; right: -18px; }
+    .btn-heart { bottom: 86px; right: -36px; }
+    .btn-seal { bottom: 66px; left: -24px; }
+
+    .letter-sheet {
+      width: min(620px, 95vw);
+      background: linear-gradient(170deg, #fffdf7 0%, var(--paper-cream) 70%, var(--paper-warm) 100%);
+      padding: 48px 42px;
+      border-radius: 28px;
+      outline: 2.5px dashed rgba(184, 132, 40, 0.55);
+      outline-offset: -12px;
+      box-shadow: 0 22px 48px rgba(0, 0, 0, 0.36);
+    }
+
+    .letter-greeting {
+      font-family: var(--font-sample);
+      font-size: clamp(2.1rem, 4.2vw, 2.85rem);
+      color: var(--ink-wine);
+      text-align: center;
+      margin-bottom: 20px;
+    }
+
+    .letter-body {
+      font-size: clamp(1.12rem, 1.95vw, 1.32rem);
+      line-height: 1.82;
+      color: var(--ink-dark);
+    }
+
+    .letter-body p { margin-bottom: 16px; text-indent: 1.4em; }
+    .letter-body p:last-child { margin-bottom: 0; }
+
+    .letter-sign {
+      margin-top: 24px;
+      font-family: var(--font-sample);
+      font-size: clamp(2rem, 3.6vw, 2.55rem);
+      color: var(--ink-wine);
+      text-align: right;
+      padding-right: 12px;
+    }
+
+    .music-photo-stage {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 32px;
+      width: 100%;
+    }
+
+    .polaroid-card {
+      width: min(300px, 86vw);
+      background: #fffdf7;
+      padding: 14px 14px 30px;
+      border-radius: 4px;
+      box-shadow: 0 18px 36px rgba(0, 0, 0, 0.35);
+      transform: rotate(-3deg);
+      transition: transform 0.25s ease;
+    }
+
+    .polaroid-card:hover { transform: rotate(0deg); }
+
+    .polaroid-card .photo-frame {
+      width: 100%;
+      aspect-ratio: 3 / 4;
+      background: #f3e8cf;
+      overflow: hidden;
+    }
+
+    .vinyl-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .vinyl-disc-btn {
+      width: 230px;
+      height: 230px;
+      border-radius: 50%;
+      border: 2px solid rgba(224, 173, 72, 0.35);
+      cursor: pointer;
+      background: radial-gradient(circle, transparent 17%, #261416 18%, #261416 21%, #3d1d20 22%, #1d0e10 24%, #38191c 26%, #190c0e 42%, #33171a 44%, #160a0c 68%, #2e1316 70%, #12080a 100%);
+      box-shadow: 0 18px 36px rgba(0, 0, 0, 0.45);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.25s ease;
+    }
+
+    .vinyl-disc-btn:hover { transform: scale(1.04); }
+
+    .vinyl-label {
+      width: 86px;
+      height: 86px;
+      border-radius: 50%;
+      background: #fcf5e3;
+      color: var(--ink-wine);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-sample);
+      font-size: 1.55rem;
+      font-weight: 600;
+      line-height: 1.1;
+      text-align: center;
+      padding: 6px;
+      box-shadow: inset 0 0 0 3px var(--wax-gold);
+    }
+
+    .vinyl-disc-btn.spinning { animation: spinDisc 6s linear infinite; }
+
+    @keyframes spinDisc {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+
+    .vinyl-caption {
+      color: #fff3cf;
+      font-size: 1.1rem;
+      text-align: center;
+      max-width: 290px;
+      text-shadow: 0 2px 8px rgba(0, 0, 0, 0.28);
+    }
+
+    .strip-stage {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 18px;
+    }
+
+    .photobooth-single-frame {
+      width: min(320px, 84vw);
+      background: #fffdf7;
+      padding: 12px;
+      border-radius: 6px;
+      box-shadow: 0 20px 42px rgba(0, 0, 0, 0.4);
+      transform: rotate(1.5deg);
+      overflow: hidden;
+    }
+
+    .strip-note {
+      color: #fff3cf;
+      font-family: var(--font-sample);
+      font-size: 1.9rem;
+      text-shadow: 0 2px 8px rgba(0, 0, 0, 0.28);
+    }
+
+    .flower-gift-wrap {
+      position: relative;
+      width: min(400px, 90vw);
+      aspect-ratio: 1 / 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .flower-svg {
+      width: 100%;
+      height: 100%;
+      filter: drop-shadow(0 18px 34px rgba(0, 0, 0, 0.35));
+    }
+
+    .flower-text-overlay {
+      position: relative;
+      z-index: 2;
+      max-width: 225px;
+      text-align: center;
+      font-family: var(--font-sample);
+      font-size: 1.65rem;
+      line-height: 1.32;
+      color: var(--ink-wine);
+      padding: 12px;
+    }
+  </style>
+</head>
+<body>
+
+  <button id="backBtn" class="back-btn hidden" onclick="goBack()">← Back!</button>
+
+  <section id="screen-closed" class="screen active">
+    <div id="closedWrap" class="closed-envelope-wrap">
+      <div class="top-prompt">Gửi Huyền dấu yêu!</div>
+      <div id="envelopeStage" class="envelope-stage">
+        <div class="envelope-back"></div>
+        <div class="sliding-letter-card">
+          <div class="preview-title">Gửi cậu...</div>
+          <div class="preview-lines">Gửi cậu, dưới đây là tâm tư tình cảm của Huy, Huyền yêu hãy mở ra đọc nhé.</div>
+        </div>
+        <div class="envelope-front-pocket"></div>
+        <div class="envelope-flap-3d"></div>
+        <button class="wax-seal-btn" onclick="openEnvelopeSequence()">Mở</button>
+      </div>
+      <div class="bottom-prompt">(Chạm vào dấu sáp để mở bức thư nhỏ)</div>
+    </div>
+  </section>
+
+  <section id="screen-hub" class="screen">
+    <div class="open-hub">
+      <div class="envelope-top-flap"></div>
+      <div class="mini-letter-peek" onclick="openScreen('screen-letter')">
+        <div class="script-title">Gửi cậu...</div>
+        <p>Gửi cậu, dưới đây là tâm tư tình cảm của Huy, Huyền yêu hãy mở ra đọc nhé.</p>
+      </div>
+      <div class="mini-photo-peek" onclick="openScreen('screen-music')">
+        <div class="img-box">
+          <img src="./huyenxinh.jpg" alt="" onerror="this.style.display='none'">
+        </div>
+      </div>
+      <div class="envelope-open-base">
+        <div class="center-seal-decor" onclick="openScreen('screen-gift')">Huyền</div>
+      </div>
+      <button class="callout-btn btn-letter" onclick="openScreen('screen-letter')">Bấm vô thư</button>
+      <button class="callout-btn btn-photos" onclick="openScreen('screen-strip')">Bấm vô hình</button>
+      <button class="callout-btn btn-heart" onclick="openScreen('screen-music')">Bấm giữ kỷ niệm</button>
+      <button class="callout-btn btn-seal" onclick="openScreen('screen-gift')">Bằng xé con dấu sáp</button>
+    </div>
+  </section>
+
+  <section id="screen-letter" class="screen">
+    <div class="letter-sheet">
+      <div class="letter-greeting">Gửi Huyền dấu yêu!</div>
+      <div class="letter-body">
+        <p>Ngay từ lần đầu tiên chúng ta gặp nhau ở lớp học tớ đã biết cậu chính là định mệnh của tớ rồi. Tớ mong chờ từng ngày đến trường, mong chờ từng tin nhắn, mong chờ từng cuộc hẹn của tớ với cậu. Chưa bao giờ tớ có cảm giác hồi hộp như thế này, tớ định thổ lộ bằng miệng cơ nhưng mà lời nói gió bay nay được mai mất nên tớ muốn nhờ bức thư tay gửi đến cậu. Tớ muốn mỗi khi cậu nhìn vào từng dòng tâm tình của tớ là cậu sẽ hiểu bên cạnh cậu luôn có một người sẵn sàng bảo vệ, yêu thương và che chở, chữa lành những vết thương trong cậu.</p>
+        <p>Lời yêu tớ nói quá nhiều rồi nhưng hôm nay tớ vẫn muốn nói là: An Kiến Huy yêu Nghiêm Thành Huyền! Chúc chúng ta luôn hạnh phúc và ở cạnh nhau lâu thật lâu nhé!</p>
+      </div>
+      <div class="letter-sign">Tớ yêu cậu!</div>
+    </div>
+  </section>
+
+  <section id="screen-music" class="screen">
+    <div class="music-photo-stage">
+      <div class="polaroid-card">
+        <div class="photo-frame">
+          <img src="./huyenxinh.jpg" alt="" onerror="this.style.display='none'">
+        </div>
+      </div>
+      <div class="vinyl-wrap">
+        <button id="vinylBtn" class="vinyl-disc-btn" onclick="toggleMusic()">
+          <div class="vinyl-label"><span>Baby</span></div>
+        </button>
+        <div id="musicCaption" class="vinyl-caption">
+          Baby — Bấm vào đĩa nhạc để phát/tạm dừng
+        </div>
+        <audio id="bgAudio" loop></audio>
+      </div>
+    </div>
+  </section>
+
+  <section id="screen-strip" class="screen">
+    <div class="strip-stage">
+      <div class="photobooth-single-frame">
+        <img src="./ptbhh.jpg" alt="" onerror="this.style.display='none'">
+      </div>
+      <div class="strip-note">An Kiến Huy &amp; Nghiêm Thành Huyền</div>
+    </div>
+  </section>
+
+  <section id="screen-gift" class="screen">
+    <div class="flower-gift-wrap">
+      <svg class="flower-svg" viewBox="0 0 300 300" style="position:absolute; inset:0;">
+        <path
+          d="M150 22
+             C182 22, 198 62, 194 92
+             C224 76, 266 90, 274 122
+             C282 154, 248 180, 220 184
+             C244 206, 242 250, 212 268
+             C182 286, 158 262, 150 238
+             C142 262, 118 286, 88 268
+             C58 250, 56 206, 80 184
+             C52 180, 18 154, 26 122
+             C34 90, 76 76, 106 92
+             C102 62, 118 22, 150 22 Z"
+          fill="#fcf7e8"
+          stroke="#e3c682"
+          stroke-width="7"
+          stroke-linejoin="round"
+        />
+      </svg>
+      <div class="flower-text-overlay">
+        Chúc chúng ta luôn hạnh phúc và ở cạnh nhau lâu thật lâu nhé!
+      </div>
+    </div>
+  </section>
+
+  <script>
+    const MUSIC_FILE_NAME = 'nhac.mp4';
+    const historyStack = ['screen-closed'];
+    let isTransitioning = false;
+
+    function switchScreenSmooth(nextId) {
+      if (isTransitioning) return;
+      const currentId = historyStack[historyStack.length - 1];
+      if (currentId === nextId) return;
+
+      isTransitioning = true;
+      const currentEl = document.getElementById(currentId);
+      const nextEl = document.getElementById(nextId);
+
+      currentEl.classList.remove('active');
+      currentEl.classList.add('leaving');
+
+      setTimeout(() => {
+        currentEl.classList.remove('leaving');
+        nextEl.classList.add('active');
+        isTransitioning = false;
+      }, 240);
+
+      document.getElementById('backBtn').classList.toggle('hidden', nextId === 'screen-closed');
+    }
+
+    function openEnvelopeSequence() {
+      const stage = document.getElementById('envelopeStage');
+      const wrap = document.getElementById('closedWrap');
+      if (stage.classList.contains('is-opening') || isTransitioning) return;
+
+      stage.classList.add('is-opening');
+      wrap.classList.add('is-opening');
+
+      setTimeout(() => {
+        historyStack.length = 0;
+        historyStack.push('screen-closed', 'screen-hub');
+        switchScreenSmooth('screen-letter');
+        historyStack.push('screen-letter');
+      }, 750);
+    }
+
+    function openScreen(targetId) {
+      if (isTransitioning) return;
+      switchScreenSmooth(targetId);
+      historyStack.push(targetId);
+    }
+
+    function goBack() {
+      if (isTransitioning || historyStack.length <= 1) return;
+      const currentId = historyStack[historyStack.length - 1];
+      const prevId = historyStack[historyStack.length - 2];
+      const currentEl = document.getElementById(currentId);
+      const prevEl = document.getElementById(prevId);
+
+      isTransitioning = true;
+      currentEl.classList.remove('active');
+      currentEl.classList.add('leaving');
+
+      setTimeout(() => {
+        currentEl.classList.remove('leaving');
+        historyStack.pop();
+        prevEl.classList.add('active');
+
+        if (prevId === 'screen-closed') {
+          document.getElementById('envelopeStage').classList.remove('is-opening');
+          document.getElementById('closedWrap').classList.remove('is-opening');
+          document.getElementById('backBtn').classList.add('hidden');
+        }
+        isTransitioning = false;
+      }, 240);
+    }
+
+    function toggleMusic() {
+      const audio = document.getElementById('bgAudio');
+      const disc = document.getElementById('vinylBtn');
+      const caption = document.getElementById('musicCaption');
+
+      if (!audio.getAttribute('src')) {
+        audio.src = encodeURI('./' + MUSIC_FILE_NAME);
+      }
+
+      if (audio.paused) {
+        audio.play().then(() => {
+          disc.classList.add('spinning');
+          caption.textContent = 'Đang phát: Baby (Bấm để tạm dừng)';
+        }).catch(() => {
+          caption.textContent = 'Kiểm tra lại file "' + MUSIC_FILE_NAME + '" có nằm cùng thư mục với index.html chưa nhé';
+        });
+      } else {
+        audio.pause();
+        disc.classList.remove('spinning');
+        caption.textContent = 'Đã tạm dừng: Baby (Bấm để phát tiếp)';
+      }
+    }
+  </script>
+</body>
+</html>
